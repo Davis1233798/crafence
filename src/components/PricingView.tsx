@@ -10,6 +10,15 @@ interface PricingViewProps {
   onLicenseActivated: (res: LicenseVerificationResult, token: string) => void;
 }
 
+const API_BASE = "https://crafence-api.davis1233798.workers.dev";
+
+function apiUrl(path: string): string {
+  if (typeof window !== "undefined" && window.location.hostname.endsWith(".pages.dev")) {
+    return path;
+  }
+  return `${API_BASE}${path}`;
+}
+
 export function PricingView({ onOpenWorkbench, licenseStatus, onLicenseActivated }: PricingViewProps) {
   const [billing, setBilling] = useState<"annual" | "monthly">("annual");
   const [tokenInput, setTokenInput] = useState("");
@@ -36,7 +45,7 @@ export function PricingView({ onOpenWorkbench, licenseStatus, onLicenseActivated
     }
     setCheckoutNotice("Checking Stripe Checkout configuration on /api/checkout…");
     try {
-      const res = await fetch("/api/checkout", {
+      const res = await fetch(apiUrl("/api/checkout"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ plan: planId, email: leadEmail || undefined, org: leadOrg || undefined }),
@@ -78,7 +87,7 @@ export function PricingView({ onOpenWorkbench, licenseStatus, onLicenseActivated
     setLeadState("sending");
     setLeadReply("");
     try {
-      const res = await fetch("/api/leads", {
+      const res = await fetch(apiUrl("/api/leads"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -9,7 +9,7 @@ The EU Cyber Resilience Act's Article 14 reporting rules (24h early warning / 72
 
 Most CRA tools we looked at expect you to upload SBOMs, firmware configs, and embargoed vulnerability details to a third-party SaaS. We built CRAFence to run 100% locally in the browser and as a zero-dependency Node CLI:
 
-- Live workbench: https://crafence.pages.dev (mirror: https://davis1233798.github.io/crafence/)
+- Live workbench: https://davis1233798.github.io/crafence/
 - Source (MIT core + CLI + GH Action): https://github.com/Davis1233798/crafence
 
 What it actually does today:

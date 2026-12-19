@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://crafence.pages.dev/sitemap.xml
+Sitemap: https://davis1233798.github.io/crafence/sitemap.xml

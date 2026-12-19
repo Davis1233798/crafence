@@ -14,6 +14,12 @@
       "head_sampling_rate": 1
     }
   },
+  "kv_namespaces": [
+    {
+      "binding": "LEADS_KV",
+      "id": "6b7fae623a0b44e499d7484e2b1269a1"
+    }
+  ],
   "vars": {
     "ENVIRONMENT": "production",
     "ALLOWED_ORIGINS": "https://crafence.pages.dev,https://davis1233798.github.io"
