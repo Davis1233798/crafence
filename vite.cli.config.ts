@@ -7,6 +7,7 @@ const nodeBuiltins = new Set([
 ]);
 
 export default defineConfig({
+  publicDir: false,
   build: {
     outDir: "cli",
     emptyOutDir: true,
