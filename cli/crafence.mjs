@@ -1625,7 +1625,7 @@ function buildSecurityTxt(profile) {
   ];
   return lines.join("\n") + "\n";
 }
-const DEFAULT_LICENSE_PUBLIC_KEY_B64U = "";
+const DEFAULT_LICENSE_PUBLIC_KEY_B64U = "NUNVg08x_-PGDHrbMvTPv6-vgHJYcp_yHbRUt5tglS8";
 function base64UrlToBytes(input) {
   const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - input.length % 4) % 4);
   if (typeof atob === "function") {
@@ -1656,14 +1656,6 @@ async function verifyLicenseToken(token, publicKeyInput, nowIso = (/* @__PURE__ 
     return { valid: false, expired: false, payload: null, reason: "Malformed base64url JSON payload." };
   }
   const keySource = publicKeyInput || DEFAULT_LICENSE_PUBLIC_KEY_B64U;
-  if (!keySource) {
-    return {
-      valid: false,
-      expired: false,
-      payload: null,
-      reason: "No Ed25519 verification public key configured on this deployment. Configure LICENSE_PUBLIC_KEY_JWK or supply a public key."
-    };
-  }
   try {
     let cryptoKey;
     if (typeof keySource === "string") {

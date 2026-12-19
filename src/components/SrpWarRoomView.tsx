@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Clock, ExternalLink, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, ExternalLink, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import {
   buildCsaf20,
   buildCycloneDx16Vex,
@@ -18,6 +18,11 @@ import {
 import { Badge, Card, CodePreview, MetricTile, SectionHeader } from "./ui";
 
 interface SrpWarRoomViewProps {
+  incidents: SrpIncident[];
+  activeIncidentId: string;
+  onSelectIncident: (id: string) => void;
+  onNewIncident: () => void;
+  onDeleteIncident: (id: string) => void;
   incident: SrpIncident;
   onChange: (next: SrpIncident) => void;
   activeProduct: ProductProfile;
@@ -32,7 +37,17 @@ const JUSTIFICATIONS: { value: OpenVexJustification; label: string }[] = [
   { value: "inline_mitigations_already_exist", label: "inline_mitigations_already_exist" },
 ];
 
-export function SrpWarRoomView({ incident, onChange, activeProduct, loadedSbom }: SrpWarRoomViewProps) {
+export function SrpWarRoomView({
+  incidents,
+  activeIncidentId,
+  onSelectIncident,
+  onNewIncident,
+  onDeleteIncident,
+  incident,
+  onChange,
+  activeProduct,
+  loadedSbom,
+}: SrpWarRoomViewProps) {
   const [nowIso, setNowIso] = useState(() => new Date().toISOString());
   const [outputTab, setOutputTab] = useState<"srp" | "csaf" | "openvex" | "cdxvex">("srp");
 
@@ -69,15 +84,47 @@ export function SrpWarRoomView({ incident, onChange, activeProduct, loadedSbom }
         title="ENISA Single Reporting Platform (SRP) War-Room"
         subtitle="Prepare, validate, and clock statutory 24-hour, 72-hour, and 14-day/1-month notifications locally before pasting into portal.cra-srp.enisa.europa.eu. Zero unpublished exploit details leave your browser."
         right={
-          <a
-            href="https://portal.cra-srp.enisa.europa.eu"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1F3A] hover:bg-slate-50"
-          >
-            Open Official ENISA SRP
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Select saved SRP incident"
+              value={activeIncidentId}
+              onChange={(e) => onSelectIncident(e.target.value)}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono text-xs font-semibold text-[#0B1F3A]"
+            >
+              {incidents.map((inc) => (
+                <option key={inc.id} value={inc.id}>
+                  {inc.id} · {inc.trackingStatus.toUpperCase()}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={onNewIncident}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-[#0B1F3A] hover:bg-slate-50 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              New
+            </button>
+            {incidents.length > 1 && (
+              <button
+                type="button"
+                aria-label="Delete active incident"
+                onClick={() => onDeleteIncident(incident.id)}
+                className="inline-flex items-center rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <a
+              href="https://portal.cra-srp.enisa.europa.eu"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#0B1F3A] hover:bg-slate-50"
+            >
+              Open ENISA SRP
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
         }
       />
 

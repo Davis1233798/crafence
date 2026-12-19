@@ -5,13 +5,16 @@ import {
   FileCode2,
   FileText,
   Plus,
+  Printer,
   ScanSearch,
   ShieldCheck,
   Upload,
 } from "lucide-react";
 import {
   auditSbomAgainstBsi,
+  buildCompleteComplianceBundle,
   buildCsafProviderMetadata,
+  buildSecurityMd,
   buildSecurityTxt,
   CLASSIFICATION_CATEGORIES,
   classifyProduct,
@@ -27,8 +30,17 @@ import {
   type ProductProfile,
   type SbomDocument,
   type ScannableFile,
+  type SrpIncident,
 } from "../engine";
-import { DEMO_PACKAGE_LOCK, DEMO_SBOM_CDX_15_GAPS, DEMO_SBOM_CDX_16 } from "../data/demoProducts";
+import {
+  DEMO_CARGO_LOCK,
+  DEMO_GO_SUM,
+  DEMO_PACKAGE_LOCK,
+  DEMO_REQUIREMENTS_TXT,
+  DEMO_SBOM_CDX_15_GAPS,
+  DEMO_SBOM_CDX_16,
+  DEMO_SPDX_301,
+} from "../data/demoProducts";
 import { Badge, Card, CodePreview, DownloadButton, gradeTone, MetricTile, SectionHeader } from "./ui";
 
 export type WorkbenchSubTab = "classifier" | "sbom" | "scanner" | "matrix" | "dossier";
@@ -46,6 +58,7 @@ interface WorkbenchViewProps {
   onLoadRepoFiles: (files: ScannableFile[]) => void;
   subTab: WorkbenchSubTab;
   onSubTabChange: (tab: WorkbenchSubTab) => void;
+  activeIncident?: SrpIncident;
 }
 
 export function WorkbenchView({
@@ -61,12 +74,14 @@ export function WorkbenchView({
   onLoadRepoFiles,
   subTab,
   onSubTabChange,
+  activeIncident,
 }: WorkbenchViewProps) {
   const activeProduct = products.find((p) => p.id === activeProductId) ?? products[0];
   const [pastePath, setPastePath] = useState("config/app.env");
   const [pasteContent, setPasteContent] = useState("DEBUG=true\nverify=False\n");
   const [showConvertedCdx, setShowConvertedCdx] = useState(false);
-  const [dossierPreview, setDossierPreview] = useState<"annex7" | "doc" | "securitytxt" | "csafmeta">("annex7");
+  const [dossierPreview, setDossierPreview] = useState<"annex7" | "doc" | "doc-print" | "securitytxt" | "securitymd" | "csafmeta">("annex7");
+  const docIframeRef = useRef<HTMLIFrameElement>(null);
 
   const sbomInputRef = useRef<HTMLInputElement>(null);
   const repoInputRef = useRef<HTMLInputElement>(null);
@@ -91,9 +106,33 @@ export function WorkbenchView({
   );
   const annexVHtml = useMemo(() => renderAnnexVDeclarationHtml(activeProduct), [activeProduct]);
   const securityTxt = useMemo(() => buildSecurityTxt(activeProduct), [activeProduct]);
+  const securityMd = useMemo(() => buildSecurityMd(activeProduct), [activeProduct]);
   const csafMetadata = useMemo(
     () => JSON.stringify(buildCsafProviderMetadata(activeProduct), null, 2),
     [activeProduct]
+  );
+  const completeBundleJson = useMemo(
+    () =>
+      JSON.stringify(
+        buildCompleteComplianceBundle({
+          profile: activeProduct,
+          classification: classification as unknown as Record<string, unknown>,
+          bsiReport: bsiReport as unknown as Record<string, unknown>,
+          upgradedCycloneDx16: generateCycloneDx16(sbomDoc, activeProduct),
+          scanReport: scanReport as unknown as Record<string, unknown>,
+          sarif: generateSarif(scanReport),
+          annexVII: annexVII as unknown as Record<string, unknown>,
+          annexVIIMarkdown: annexVIIMd,
+          annexVHtml,
+          securityTxt,
+          securityMd,
+          csafProviderMetadata: buildCsafProviderMetadata(activeProduct),
+          incident: activeIncident,
+        }),
+        null,
+        2
+      ),
+    [activeProduct, classification, bsiReport, sbomDoc, scanReport, annexVII, annexVIIMd, annexVHtml, securityTxt, securityMd, activeIncident]
   );
 
   const updateField = <K extends keyof ProductProfile>(key: K, val: ProductProfile[K]) => {
@@ -438,15 +477,37 @@ export function WorkbenchView({
             title="BSI TR-03183-2 v2.1.0 SBOM Auditor & CycloneDX 1.6 Converter"
             subtitle="Drop CycloneDX 1.4–1.7 JSON, SPDX 2.3/3.0.1 JSON, package-lock.json, Cargo.lock, go.sum, requirements.txt, or pom.xml. Parsed 100% locally."
             right={
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Load sample SBOM or lockfile"
+                  defaultValue=""
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (v === "cdx16") onLoadSbom(DEMO_SBOM_CDX_16, "nordicedge-gw420.cdx-1.6.json");
+                    else if (v === "cdx15") onLoadSbom(DEMO_SBOM_CDX_15_GAPS, "legacy-gateway.cdx-1.5.json");
+                    else if (v === "spdx3") onLoadSbom(DEMO_SPDX_301, "nordicedge.spdx-3.0.1.json");
+                    else if (v === "npm") onLoadSbom(DEMO_PACKAGE_LOCK, "package-lock.json");
+                    else if (v === "cargo") onLoadSbom(DEMO_CARGO_LOCK, "Cargo.lock");
+                    else if (v === "gosum") onLoadSbom(DEMO_GO_SUM, "go.sum");
+                    else if (v === "pip") onLoadSbom(DEMO_REQUIREMENTS_TXT, "requirements.txt");
+                    e.target.value = "";
+                  }}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0B1F3A]"
+                >
+                  <option value="" disabled>Load Ecosystem Sample…</option>
+                  <option value="cdx16">CycloneDX 1.6 (BSI Pass)</option>
+                  <option value="cdx15">CycloneDX 1.5 (Gaps)</option>
+                  <option value="spdx3">SPDX 3.0.1 JSON-LD</option>
+                  <option value="npm">npm package-lock.json</option>
+                  <option value="cargo">Rust Cargo.lock</option>
+                  <option value="gosum">Go go.sum</option>
+                  <option value="pip">Python requirements.txt</option>
+                </select>
                 <button type="button" onClick={() => onLoadSbom(DEMO_SBOM_CDX_16, "nordicedge-gw420.cdx-1.6.json")} className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 cursor-pointer">
                   Load CDX 1.6 (Pass)
                 </button>
                 <button type="button" onClick={() => onLoadSbom(DEMO_SBOM_CDX_15_GAPS, "legacy-gateway.cdx-1.5.json")} className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer">
                   Load CDX 1.5 (Gaps)
-                </button>
-                <button type="button" onClick={() => onLoadSbom(DEMO_PACKAGE_LOCK, "package-lock.json")} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
-                  Load npm Lockfile
                 </button>
                 <input ref={sbomInputRef} type="file" accept=".json,.xml,.lock,.sum,.txt" className="hidden" onChange={(e) => void handleSbomFileUpload(e)} />
                 <button type="button" onClick={() => sbomInputRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#16345E] cursor-pointer">
@@ -650,27 +711,37 @@ export function WorkbenchView({
             ))}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {(
-              [
-                ["annex7", "Annex VII Technical File (.md)"],
-                ["doc", "Annex V EU DoC (.html / Print PDF)"],
-                ["securitytxt", "RFC 9116 security.txt"],
-                ["csafmeta", "CSAF 2.0 provider-metadata.json"],
-              ] as const
-            ).map(([k, lbl]) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setDossierPreview(k)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold cursor-pointer ${
-                  dossierPreview === k ? "border-[#0B1F3A] bg-[#0B1F3A] text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <FileText className="h-3.5 w-3.5" />
-                {lbl}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["annex7", "Annex VII File (.md)"],
+                  ["doc-print", "Annex V DoC (Print / PDF)"],
+                  ["doc", "Annex V HTML Source"],
+                  ["securitytxt", "security.txt"],
+                  ["securitymd", "SECURITY.md (CVD)"],
+                  ["csafmeta", "CSAF Provider JSON"],
+                ] as const
+              ).map(([k, lbl]) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setDossierPreview(k)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold cursor-pointer ${
+                    dossierPreview === k ? "border-[#0B1F3A] bg-[#0B1F3A] text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {lbl}
+                </button>
+              ))}
+            </div>
+            <DownloadButton
+              filename={`${activeProduct.uniqueId.toLowerCase()}-crafence-bundle.json`}
+              content={completeBundleJson}
+              label="Export Complete Bundle (.json)"
+              className="!border-[#1D4ED8] !bg-[#1D4ED8] hover:!bg-blue-700"
+            />
           </div>
 
           {dossierPreview === "annex7" && (
@@ -681,6 +752,36 @@ export function WorkbenchView({
               mime="text/markdown;charset=utf-8"
               maxHeightClass="max-h-[520px]"
             />
+          )}
+          {dossierPreview === "doc-print" && (
+            <Card className="overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                <span className="text-xs font-bold text-[#0B1F3A]">Printable EU Declaration of Conformity Preview (Annex V)</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => docIframeRef.current?.contentWindow?.print()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 cursor-pointer"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Print / Save PDF
+                  </button>
+                  <DownloadButton
+                    filename={`${activeProduct.uniqueId}-eu-declaration-of-conformity.html`}
+                    content={annexVHtml}
+                    mime="text/html;charset=utf-8"
+                    label="Download HTML"
+                  />
+                </div>
+              </div>
+              <iframe
+                ref={docIframeRef}
+                title="EU Declaration of Conformity Preview"
+                sandbox="allow-same-origin allow-modals"
+                srcDoc={annexVHtml}
+                className="h-[640px] w-full bg-white"
+              />
+            </Card>
           )}
           {dossierPreview === "doc" && (
             <CodePreview
@@ -697,6 +798,15 @@ export function WorkbenchView({
               content={securityTxt}
               filename="security.txt"
               mime="text/plain;charset=utf-8"
+            />
+          )}
+          {dossierPreview === "securitymd" && (
+            <CodePreview
+              title="SECURITY.md (Coordinated Vulnerability Disclosure Policy)"
+              content={securityMd}
+              filename="SECURITY.md"
+              mime="text/markdown;charset=utf-8"
+              maxHeightClass="max-h-[520px]"
             />
           )}
           {dossierPreview === "csafmeta" && (

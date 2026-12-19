@@ -125,11 +125,11 @@ export function LandingView({ onNavigate }: LandingViewProps) {
                   <div className="text-emerald-300">[PASS]     BSI-HASH-01 4/4 components carry SHA-512</div>
                   <div className="text-blue-200">[EMIT]     CSAF 2.0 + OpenVEX v0.2.0 + Annex V DoC ready</div>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-slate-700 bg-[#0E2646] px-3 py-2 text-[11px]">
-                  <span className="truncate text-slate-200">{cliSnippet}</span>
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-700 bg-[#0E2646] px-3 py-2 text-[11px]">
+                  <span className="break-all text-slate-200 leading-snug">{cliSnippet}</span>
                   <CopyButton
                     text={cliSnippet}
-                    className="ml-2 shrink-0 !border-slate-600 !bg-slate-800 !text-slate-100 !py-1"
+                    className="shrink-0 !border-slate-600 !bg-slate-800 !text-slate-100 !py-1"
                   />
                 </div>
               </div>

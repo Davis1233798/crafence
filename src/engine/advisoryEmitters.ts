@@ -299,6 +299,91 @@ export function buildSecurityTxt(profile: ProductProfile): string {
   return lines.join("\n") + "\n";
 }
 
+export function buildSecurityMd(profile: ProductProfile): string {
+  const email = profile.contactEmail || "security@example.com";
+  const base = profile.csafBaseUrl?.replace(/\/+$/, "") || "https://example.com";
+  const org = profile.manufacturerName || "Manufacturer";
+  return `# Security Policy & Coordinated Vulnerability Disclosure (CVD)
+
+> Prepared for **${profile.name} v${profile.version}** (${org}) pursuant to **EU Cyber Resilience Act (Regulation (EU) 2024/2847), Annex I, Part II(5)**.
+
+## Reporting a Vulnerability
+- **Security Contact:** [${email}](mailto:${email})
+- **RFC 9116 Metadata:** \`${base}/.well-known/security.txt\`
+- **CSAF 2.0 Advisories:** \`${base}/.well-known/csaf/provider-metadata.json\`
+- **Supported Until (Art. 13(8)):** \`${profile.supportPeriodEndMonth || "TBD"}\` (${profile.supportPeriodYears} years)
+
+Please include affected product version, reproduction steps, proof-of-concept details, and any suspected active exploitation indicators. Do **not** publish exploit details publicly before coordinated remediation.
+
+## Response & Remediation SLAs
+| Milestone | Target |
+| --- | --- |
+| Initial acknowledgement | Within 48 hours |
+| Severity triage (CVSS v3.1) & Article 14 assessment | Within 24 hours of confirmed active exploitation |
+| ENISA SRP Early Warning (Art. 14(2)(a)) | Within 24 hours of awareness |
+| ENISA SRP Detailed Notification (Art. 14(2)(b)) | Within 72 hours of awareness |
+| Final Report (Art. 14(2)(c)) | Within 14 days after corrective patch release |
+| Coordinated public disclosure embargo | Default 90 days (or earlier upon patch release) |
+
+## Safe Harbor
+We authorize good-faith security research conducted on authorized instances without exfiltrating customer data, disrupting service availability, or performing social engineering. We will not initiate legal action against researchers who follow this policy.
+
+## Scope & Software Supply Chain
+- Security updates are distributed free of charge throughout the disclosed support period (Annex I, Part II(8)).
+- Machine-readable advisories and VEX statements are published in **OASIS CSAF 2.0** / **OpenVEX v0.2.0**.
+`;
+}
+
+export function buildCompleteComplianceBundle(input: {
+  profile: ProductProfile;
+  classification: Record<string, unknown>;
+  bsiReport: Record<string, unknown>;
+  upgradedCycloneDx16: Record<string, unknown>;
+  scanReport: Record<string, unknown>;
+  sarif: Record<string, unknown>;
+  annexVII: Record<string, unknown>;
+  annexVIIMarkdown: string;
+  annexVHtml: string;
+  securityTxt: string;
+  securityMd: string;
+  csafProviderMetadata: Record<string, unknown>;
+  incident?: SrpIncident;
+}): Record<string, unknown> {
+  return {
+    bundleFormat: "crafence-compliance-bundle/v1",
+    regulation: "Regulation (EU) 2024/2847 (Cyber Resilience Act)",
+    generatedAt: new Date().toISOString(),
+    product: {
+      id: input.profile.id,
+      name: input.profile.name,
+      uniqueId: input.profile.uniqueId,
+      version: input.profile.version,
+      manufacturer: input.profile.manufacturerName,
+      supportPeriodEndMonth: input.profile.supportPeriodEndMonth,
+    },
+    classification: input.classification,
+    sbomAuditBsiTr03183: input.bsiReport,
+    annexIScan: input.scanReport,
+    annexVII: input.annexVII,
+    artifacts: {
+      "sbom.cdx-1.6.json": input.upgradedCycloneDx16,
+      "crafence.sarif": input.sarif,
+      "annex-vii-dossier.md": input.annexVIIMarkdown,
+      "eu-declaration-of-conformity.html": input.annexVHtml,
+      ".well-known/security.txt": input.securityTxt,
+      "SECURITY.md": input.securityMd,
+      ".well-known/csaf/provider-metadata.json": input.csafProviderMetadata,
+      ...(input.incident
+        ? {
+            "active-incident.csaf.json": buildCsaf20(input.incident, input.profile),
+            "active-incident.openvex.json": buildOpenVex020(input.incident, input.profile),
+            "active-incident.vex.cdx.json": buildCycloneDx16Vex(input.incident, input.profile),
+          }
+        : {}),
+    },
+  };
+}
+
 export function buildCsafProviderMetadata(profile: ProductProfile): Record<string, unknown> {
   const base = profile.csafBaseUrl?.replace(/\/+$/, "") || "https://example.com";
   const nowIso = new Date().toISOString();

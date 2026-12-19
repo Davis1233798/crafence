@@ -5,7 +5,7 @@ import type { LicensePayload, LicenseVerificationResult } from "./types";
  * Operators deploying self-hosted billing replace this via VITE_CRAFENCE_PUBLIC_KEY
  * or pass an explicit public key JWK/base64url into verifyLicenseToken().
  */
-export const DEFAULT_LICENSE_PUBLIC_KEY_B64U = "";
+export const DEFAULT_LICENSE_PUBLIC_KEY_B64U = "NUNVg08x_-PGDHrbMvTPv6-vgHJYcp_yHbRUt5tglS8";
 
 function base64UrlToBytes(input: string): Uint8Array {
   const padded = input.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (input.length % 4)) % 4);

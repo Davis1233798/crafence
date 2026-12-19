@@ -32,6 +32,39 @@ export function PricingView({ onOpenWorkbench, licenseStatus, onLicenseActivated
   const [leadMsg, setLeadMsg] = useState("");
   const [leadState, setLeadState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [leadReply, setLeadReply] = useState("");
+  const [trialEmail, setTrialEmail] = useState("");
+  const [trialOrg, setTrialOrg] = useState("");
+  const [trialLoading, setTrialLoading] = useState(false);
+
+  const handleRequestTrial = async (e: FormEvent) => {
+    e.preventDefault();
+    setTrialLoading(true);
+    setVerifyMsg(null);
+    try {
+      const res = await fetch(apiUrl("/api/license/trial"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trialEmail, org: trialOrg }),
+      });
+      const data = (await res.json()) as { ok?: boolean; token?: string; expiresAt?: string; reused?: boolean; error?: string };
+      if (!res.ok || !data.ok || !data.token) {
+        setVerifyMsg(data.error ?? "Unable to issue evaluation key.");
+        return;
+      }
+      setTokenInput(data.token);
+      const verified = await verifyLicenseToken(data.token);
+      onLicenseActivated(verified, data.token);
+      setVerifyMsg(
+        verified.valid && verified.payload
+          ? `${data.reused ? "Retrieved existing" : "Issued"} Ed25519-signed 14-day Pro Evaluation key for ${verified.payload.org} (verified offline locally, expires ${verified.payload.expiresAt.slice(0, 10)}).`
+          : verified.reason ?? "Issued token failed local verification."
+      );
+    } catch {
+      setVerifyMsg("Network error reaching /api/license/trial.");
+    } finally {
+      setTrialLoading(false);
+    }
+  };
 
   const handleCheckout = async (planId: string) => {
     if (planId === "community") {
@@ -217,6 +250,33 @@ export function PricingView({ onOpenWorkbench, licenseStatus, onLicenseActivated
               Active: <strong>{licenseStatus.payload.plan.toUpperCase()}</strong> ({licenseStatus.payload.org})
             </div>
           )}
+          <form onSubmit={(e) => void handleRequestTrial(e)} className="mt-4 rounded-lg border border-blue-200 bg-blue-50/50 p-3 space-y-2.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">Try Real Offline Ed25519 Signing (14-Day Eval)</div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input
+                required
+                type="email"
+                value={trialEmail}
+                onChange={(e) => setTrialEmail(e.target.value)}
+                placeholder="you@company.eu"
+                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#1D4ED8] focus:outline-none"
+              />
+              <input
+                type="text"
+                value={trialOrg}
+                onChange={(e) => setTrialOrg(e.target.value)}
+                placeholder="Organization (optional)"
+                className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-[#1D4ED8] focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={trialLoading}
+              className="rounded-md bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+            >
+              {trialLoading ? "Signing…" : "Issue Signed 14-Day Eval Key"}
+            </button>
+          </form>
           <form onSubmit={(e) => void handleVerifyLicense(e)} className="mt-4 space-y-3">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">

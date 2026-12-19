@@ -173,6 +173,94 @@ export const DEMO_PACKAGE_LOCK = JSON.stringify(
   2
 );
 
+export const DEMO_SPDX_301 = JSON.stringify(
+  {
+    "@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld",
+    "@graph": [
+      {
+        type: "CreationInfo",
+        created: "2026-12-15T10:00:00Z",
+        createdBy: ["NordicEdge GmbH"],
+        createdUsing: ["crafence-spdx-sample/1.0"],
+      },
+      {
+        type: "software_Package",
+        spdxId: "urn:spdx:pkg:rustls-0.23.20",
+        name: "rustls",
+        packageVersion: "0.23.20",
+        packageUrl: "pkg:cargo/rustls@0.23.20",
+        suppliedBy: "Rustls Project",
+        declaredLicense: "Apache-2.0 OR MIT",
+        verifiedUsing: [
+          {
+            algorithm: "sha512",
+            hashValue: "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
+          },
+        ],
+      },
+      {
+        type: "software_Package",
+        spdxId: "urn:spdx:pkg:ring-0.17.8",
+        name: "ring",
+        packageVersion: "0.17.8",
+        packageUrl: "pkg:cargo/ring@0.17.8",
+        suppliedBy: "Brian Smith",
+        declaredLicense: "ISC",
+        verifiedUsing: [
+          {
+            algorithm: "sha512",
+            hashValue: "3c9909afec25354d551dae21590bb26e38d53f2173b8d3dc3eee4c047e7ab1c1eb8b85103e3be7ba613b31bb5c9c36214dc9f14a42fd7a2fdb84856bca5c44c2",
+          },
+        ],
+      },
+      {
+        type: "Relationship",
+        from: "urn:spdx:pkg:rustls-0.23.20",
+        to: ["urn:spdx:pkg:ring-0.17.8"],
+      },
+    ],
+  },
+  null,
+  2
+);
+
+export const DEMO_CARGO_LOCK = `# Sample Rust Cargo.lock
+[[package]]
+name = "edge-daemon"
+version = "3.4.2"
+dependencies = [
+  "rustls",
+  "tokio",
+]
+
+[[package]]
+name = "rustls"
+version = "0.23.20"
+checksum = "b2f8d9c47f9e1a32e149c136f3894b8c3b55f4c12a7e5c4a1b7a9d3f2e4c6b80"
+dependencies = ["ring"]
+
+[[package]]
+name = "ring"
+version = "0.17.8"
+checksum = "91a4d3f2e4c6b80b2f8d9c47f9e1a32e149c136f3894b8c3b55f4c12a7e5c4a1"
+
+[[package]]
+name = "tokio"
+version = "1.42.0"
+checksum = "c12a7e5c4a1b7a9d3f2e4c6b80b2f8d9c47f9e1a32e149c136f3894b8c3b55f4aa"
+`;
+
+export const DEMO_GO_SUM = `golang.org/x/crypto v0.31.0 h1:ihby2vG9zSpN8M5qE5a+n8R2tD4t6H0vZ+example=
+golang.org/x/net v0.33.0 h1:7vN8qE5a+n8R2tD4t6H0vZ+example2=
+github.com/eclipse/paho.mqtt.golang v1.5.0 h1:pahoExampleDigest1234567890=
+`;
+
+export const DEMO_REQUIREMENTS_TXT = `# Embedded gateway helper dependencies
+cryptography==44.0.0 --hash=sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
+requests==2.32.3
+pyyaml==6.0.2
+`;
+
 export const DEMO_REPO_FILES: ScannableFile[] = [
   {
     path: "firmware/ota_updater.py",

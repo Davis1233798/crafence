@@ -130,4 +130,45 @@ describe("Cloudflare Worker API", () => {
     expect(verified.valid).toBe(true);
     expect(verified.payload.org).toBe("Acme IoT GmbH");
   });
+
+  it("issues and reuses real Ed25519-signed 14-day evaluation keys", async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair;
+    const privJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    const pubJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    const store = new Map<string, string>();
+    const env: WorkerEnv = {
+      LICENSE_SIGNING_PRIVATE_KEY_JWK: JSON.stringify(privJwk),
+      LICENSE_PUBLIC_KEY_JWK: JSON.stringify(pubJwk),
+      LEADS_KV: {
+        put: async (k, v) => {
+          store.set(k, v);
+        },
+        get: async (k) => store.get(k) ?? null,
+      },
+    };
+    const r1 = await handleRequest(
+      new Request("https://crafence.pages.dev/api/license/trial", {
+        method: "POST",
+        body: JSON.stringify({ email: "eng@example.eu", org: "Example GmbH" }),
+      }),
+      env
+    );
+    expect(r1.status).toBe(201);
+    const d1 = (await r1.json()) as { ok: boolean; reused: boolean; token: string };
+    expect(d1.ok).toBe(true);
+    expect(d1.reused).toBe(false);
+    expect(d1.token).toMatch(/^CRAFENCE1\./);
+
+    const r2 = await handleRequest(
+      new Request("https://crafence.pages.dev/api/license/trial", {
+        method: "POST",
+        body: JSON.stringify({ email: "eng@example.eu", org: "Example GmbH" }),
+      }),
+      env
+    );
+    expect(r2.status).toBe(200);
+    const d2 = (await r2.json()) as { reused: boolean; token: string };
+    expect(d2.reused).toBe(true);
+    expect(d2.token).toBe(d1.token);
+  });
 });

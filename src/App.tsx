@@ -12,7 +12,8 @@ import { Badge, BrandMark } from "./components/ui";
 type NavTab = "overview" | "workbench" | "srp" | "research" | "pricing";
 
 const STORAGE_KEY_PRODUCTS = "crafence_products_v1";
-const STORAGE_KEY_INCIDENT = "crafence_incident_v1";
+const STORAGE_KEY_INCIDENTS = "crafence_incidents_v2";
+const STORAGE_KEY_INCIDENT_LEGACY = "crafence_incident_v1";
 
 function loadStoredProducts(): ProductProfile[] {
   try {
@@ -25,13 +26,18 @@ function loadStoredProducts(): ProductProfile[] {
   }
 }
 
-function loadStoredIncident(): SrpIncident {
+function loadStoredIncidents(): SrpIncident[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY_INCIDENT);
-    if (!raw) return createDemoIncident();
-    return JSON.parse(raw) as SrpIncident;
+    const rawV2 = localStorage.getItem(STORAGE_KEY_INCIDENTS);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2) as SrpIncident[];
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+    const rawLegacy = localStorage.getItem(STORAGE_KEY_INCIDENT_LEGACY);
+    if (rawLegacy) return [JSON.parse(rawLegacy) as SrpIncident];
+    return [createDemoIncident()];
   } catch {
-    return createDemoIncident();
+    return [createDemoIncident()];
   }
 }
 
@@ -43,7 +49,8 @@ export function App() {
   const [sbomText, setSbomText] = useState<string>(DEMO_SBOM_CDX_16);
   const [sbomFileName, setSbomFileName] = useState<string>("nordicedge-gw420.cdx-1.6.json");
   const [repoFiles, setRepoFiles] = useState<ScannableFile[]>(DEMO_REPO_FILES);
-  const [incident, setIncident] = useState<SrpIncident>(loadStoredIncident);
+  const [incidents, setIncidents] = useState<SrpIncident[]>(loadStoredIncidents);
+  const [activeIncidentId, setActiveIncidentId] = useState<string>(() => loadStoredIncidents()[0].id);
   const [licenseStatus, setLicenseStatus] = useState<LicenseVerificationResult | null>(null);
 
   useEffect(() => {
@@ -56,13 +63,53 @@ export function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_INCIDENT, JSON.stringify(incident));
+      localStorage.setItem(STORAGE_KEY_INCIDENTS, JSON.stringify(incidents));
     } catch {
       // ignore storage quota errors
     }
-  }, [incident]);
+  }, [incidents]);
 
   const activeProduct = products.find((p) => p.id === activeProductId) ?? products[0];
+  const incident = incidents.find((i) => i.id === activeIncidentId) ?? incidents[0];
+
+  const handleUpdateIncident = (next: SrpIncident) => {
+    setIncidents((prev) => prev.map((item) => (item.id === activeIncidentId ? next : item)));
+    if (next.id !== activeIncidentId) {
+      setActiveIncidentId(next.id);
+    }
+  };
+
+  const handleNewIncident = () => {
+    const suffix = String(Date.now()).slice(-4);
+    const base = createDemoIncident();
+    const fresh: SrpIncident = {
+      ...base,
+      id: `SA-2026-${suffix}`,
+      awarenessTimestampUtc: new Date().toISOString(),
+      organizationName: activeProduct.manufacturerName,
+      assignedRepresentativeName: activeProduct.signatoryName,
+      assignedRepresentativeEmail: activeProduct.contactEmail,
+      productName: activeProduct.name,
+      productVersion: activeProduct.version,
+      affectedPurl: `pkg:generic/${activeProduct.uniqueId.toLowerCase()}@${activeProduct.version}`,
+      affectedCpe: "",
+      cveId: "",
+      summaryTitle: `Security Event — ${activeProduct.name}`,
+      trackingStatus: "draft",
+      vexStatus: "under_investigation",
+    };
+    setIncidents((prev) => [fresh, ...prev]);
+    setActiveIncidentId(fresh.id);
+  };
+
+  const handleDeleteIncident = (id: string) => {
+    setIncidents((prev) => {
+      if (prev.length <= 1) return prev;
+      const next = prev.filter((item) => item.id !== id);
+      if (activeIncidentId === id) setActiveIncidentId(next[0].id);
+      return next;
+    });
+  };
   const loadedSbom = useMemo(() => {
     try {
       return parseSbom(sbomText, sbomFileName);
@@ -229,12 +276,18 @@ export function App() {
             onLoadRepoFiles={setRepoFiles}
             subTab={workbenchSubTab}
             onSubTabChange={setWorkbenchSubTab}
+            activeIncident={incident}
           />
         )}
         {nav === "srp" && (
           <SrpWarRoomView
+            incidents={incidents}
+            activeIncidentId={incident.id}
+            onSelectIncident={setActiveIncidentId}
+            onNewIncident={handleNewIncident}
+            onDeleteIncident={handleDeleteIncident}
             incident={incident}
-            onChange={setIncident}
+            onChange={handleUpdateIncident}
             activeProduct={activeProduct}
             loadedSbom={loadedSbom}
           />

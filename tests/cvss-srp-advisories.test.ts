@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCompleteComplianceBundle,
   buildCsaf20,
   buildCycloneDx16Vex,
   buildOpenVex020,
+  buildSecurityMd,
   buildSecurityTxt,
   computeCvss31,
   evaluateSrpIncident,
@@ -87,5 +89,28 @@ describe("CVSS v3.1, Article 14 SRP & Advisory Emitters", () => {
     expect(otherCsaf.document.publisher.namespace).toBe("https://nordicedge-gmbh.example");
     const otherVex = buildOpenVex020(inc, DEMO_PRODUCTS[2]) as { "@id": string };
     expect(otherVex["@id"]).toContain("https://nordicedge-gmbh.example/vex/");
+
+    const secMd = buildSecurityMd(DEMO_PRODUCTS[0]);
+    expect(secMd).toContain("Safe Harbor");
+    expect(secMd).toContain("ENISA SRP Early Warning");
+
+    const bundle = buildCompleteComplianceBundle({
+      profile: DEMO_PRODUCTS[0],
+      classification: { tier: "default" },
+      bsiReport: { score: 100 },
+      upgradedCycloneDx16: { bomFormat: "CycloneDX" },
+      scanReport: { score: 80 },
+      sarif: { version: "2.1.0" },
+      annexVII: { overallScore: 90 },
+      annexVIIMarkdown: "# Dossier",
+      annexVHtml: "<html></html>",
+      securityTxt: secTxt,
+      securityMd: secMd,
+      csafProviderMetadata: { csaf_version: "2.0" },
+      incident: inc,
+    }) as { bundleFormat: string; artifacts: Record<string, unknown> };
+    expect(bundle.bundleFormat).toBe("crafence-compliance-bundle/v1");
+    expect(bundle.artifacts["SECURITY.md"]).toBe(secMd);
+    expect(bundle.artifacts["active-incident.csaf.json"]).toBeDefined();
   });
 });

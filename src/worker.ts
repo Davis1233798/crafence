@@ -376,6 +376,57 @@ export async function handleRequest(request: Request, env: WorkerEnv): Promise<R
     return jsonResponse({ received: true, licenseIssued: false }, 200, request, env);
   }
 
+  if (route === "/api/license/trial" && request.method === "POST") {
+    if (!env.LICENSE_SIGNING_PRIVATE_KEY_JWK) {
+      return jsonResponse({ error: "Ed25519 trial signing key is not configured on this deployment." }, 501, request, env);
+    }
+    let raw: string;
+    try {
+      raw = await readBoundedText(request, 8 * 1024);
+    } catch {
+      return jsonResponse({ error: "Payload too large" }, 413, request, env);
+    }
+    let body: { email?: string; org?: string };
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return jsonResponse({ error: "Invalid JSON body" }, 400, request, env);
+    }
+    const email = (body.email ?? "").trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      return jsonResponse({ error: "Please enter a valid work email for your 14-day evaluation key." }, 400, request, env);
+    }
+    const org = (body.org ?? "").trim().slice(0, 120) || email.split("@")[1] || "Evaluation Org";
+    const keySlug = `trial:${email}`;
+    if (env.LEADS_KV) {
+      const existing = await env.LEADS_KV.get(keySlug);
+      if (existing) {
+        const parsed = JSON.parse(existing) as { token: string; expiresAt: string; licenseId: string };
+        return jsonResponse({ ok: true, reused: true, ...parsed }, 200, request, env);
+      }
+    }
+    const issuedAt = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString();
+    const payload: LicensePayload = {
+      plan: "pro",
+      org,
+      email,
+      maxProducts: 5,
+      issuedAt,
+      expiresAt,
+      licenseId: `cf-trial-${crypto.randomUUID().slice(0, 8)}`,
+      features: ["trial_eval", "annex_vii", "annex_v", "csaf_20", "openvex_020", "cdx_16_vex", "srp_history"],
+    };
+    const privJwk = JSON.parse(env.LICENSE_SIGNING_PRIVATE_KEY_JWK) as JsonWebKey;
+    const privKey = await crypto.subtle.importKey("jwk", privJwk, { name: "Ed25519" }, false, ["sign"]);
+    const token = await signLicenseToken(payload, privKey);
+    if (env.LEADS_KV) {
+      await env.LEADS_KV.put(keySlug, JSON.stringify({ token, expiresAt, licenseId: payload.licenseId, org, email, issuedAt }));
+    }
+    logEvent("info", "trial_license_issued", { licenseId: payload.licenseId, expiresAt });
+    return jsonResponse({ ok: true, reused: false, token, expiresAt, licenseId: payload.licenseId, payload }, 201, request, env);
+  }
+
   if (route === "/api/license/verify" && request.method === "POST") {
     let raw: string;
     try {
