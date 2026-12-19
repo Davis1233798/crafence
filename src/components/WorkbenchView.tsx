@@ -223,7 +223,7 @@ export function WorkbenchView({
             key={t.id}
             type="button"
             onClick={() => onSubTabChange(t.id)}
-            className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer ${
+            className={`rounded-lg px-3.5 py-2 text-xs font-semibold cursor-pointer ${
               subTab === t.id
                 ? "bg-[#0B1F3A] text-white"
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"

@@ -1435,11 +1435,14 @@ const CSAF_JUSTIFICATION_MAP = {
   vulnerable_code_not_in_execute_path: "vulnerable_code_not_in_execute_path",
   inline_mitigations_already_exist: "inline_mitigations_already_exist"
 };
+function resolveAdvisoryNamespace(incident, profile) {
+  return `https://${(incident.organizationName || "vendor").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.example`;
+}
 function buildCsaf20(incident, profile) {
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const cvss = computeCvss31(incident.cvss);
   const productId = "CSAFPID-0001";
-  const namespace = profile?.csafBaseUrl?.replace(/\/+$/, "") || `https://${(incident.organizationName || "example").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.example`;
+  const namespace = resolveAdvisoryNamespace(incident);
   const category = incident.vexStatus === "not_affected" ? "csaf_vex" : "csaf_security_advisory";
   const csafStatusKey = CSAF_STATUS_MAP[incident.vexStatus];
   const productIdentificationHelper = {};
@@ -1575,8 +1578,7 @@ function buildCsaf20(incident, profile) {
 }
 function buildOpenVex020(incident, profile) {
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
-  const orgSlug = (incident.organizationName || profile?.manufacturerName || "vendor").toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  const baseUrl = `https://${orgSlug}.example`;
+  const baseUrl = resolveAdvisoryNamespace(incident);
   const productId = incident.affectedPurl || incident.affectedCpe || `pkg:generic/${incident.productName.toLowerCase().replace(/[^a-z0-9._-]+/g, "-")}@${incident.productVersion || "1.0.0"}`;
   const statement = {
     vulnerability: {

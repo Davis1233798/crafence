@@ -81,5 +81,11 @@ describe("CVSS v3.1, Article 14 SRP & Advisory Emitters", () => {
     const secTxt = buildSecurityTxt(DEMO_PRODUCTS[0]);
     expect(secTxt).toContain("Contact: mailto:psirt@nordicedge.example");
     expect(secTxt).toContain("CSAF:");
+
+    // Ensure mismatched Workbench product never contaminates CSAF/OpenVEX namespace
+    const otherCsaf = buildCsaf20(inc, DEMO_PRODUCTS[2]) as { document: { publisher: { namespace: string } } };
+    expect(otherCsaf.document.publisher.namespace).toBe("https://nordicedge-gmbh.example");
+    const otherVex = buildOpenVex020(inc, DEMO_PRODUCTS[2]) as { "@id": string };
+    expect(otherVex["@id"]).toContain("https://nordicedge-gmbh.example/vex/");
   });
 });

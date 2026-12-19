@@ -76,12 +76,16 @@ export function App() {
     []
   );
 
-  const handleNavigate = (tab: Exclude<NavTab, "overview">, subTab?: string) => {
-    setNav(tab);
-    if (tab === "workbench" && subTab) {
+  const switchNav = (target: NavTab, subTab?: string) => {
+    setNav(target);
+    if (target === "workbench" && subTab) {
       setWorkbenchSubTab(subTab as WorkbenchSubTab);
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  const handleNavigate = (tab: Exclude<NavTab, "overview">, subTab?: string) => {
+    switchNav(tab, subTab);
   };
 
   const handleUpdateProduct = (next: ProductProfile) => {
@@ -150,7 +154,7 @@ export function App() {
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <button
             type="button"
-            onClick={() => setNav("overview")}
+            onClick={() => switchNav("overview")}
             className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
           >
             <BrandMark className="h-8 w-8" />
@@ -165,8 +169,8 @@ export function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setNav(item.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                onClick={() => switchNav(item.id)}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap ${
                   nav === item.id
                     ? "bg-[#0B1F3A] text-white"
                     : "text-slate-600 hover:bg-slate-100 hover:text-[#0B1F3A]"
@@ -194,7 +198,7 @@ export function App() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setNav(item.id)}
+              onClick={() => switchNav(item.id)}
               className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer ${
                 nav === item.id ? "bg-[#0B1F3A] text-white" : "text-slate-600"
               }`}

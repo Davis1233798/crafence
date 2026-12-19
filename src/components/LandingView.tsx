@@ -27,7 +27,7 @@ export function LandingView({ onNavigate }: LandingViewProps) {
   const manualLow = productCount * 18400;
   const manualHigh = productCount * 78000;
   const crafenceCost = productCount <= 5 ? 490 : 1990;
-  const cliSnippet = `node ./cli/crafence.mjs audit ./firmware --sbom ./sbom.cdx.json --format sarif --output crafence.sarif`;
+  const cliSnippet = `node ./cli/crafence.mjs audit ./firmware --format sarif`;
 
   return (
     <div className="space-y-16 pb-12">
@@ -52,11 +52,11 @@ export function LandingView({ onNavigate }: LandingViewProps) {
               <strong>CSAF 2.0 &amp; OpenVEX</strong>, scan firmware/repos to <strong>SARIF</strong>, and export{" "}
               <strong>Annex VII</strong> technical files — with <strong>zero cloud uploads</strong>.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onNavigate("workbench")}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#16345E] cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#16345E] cursor-pointer whitespace-nowrap"
               >
                 Launch Workbench Free
                 <ArrowRight className="h-4 w-4" />
@@ -64,15 +64,15 @@ export function LandingView({ onNavigate }: LandingViewProps) {
               <button
                 type="button"
                 onClick={() => onNavigate("srp")}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-5 py-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 cursor-pointer whitespace-nowrap"
               >
                 <ShieldAlert className="h-4 w-4" />
-                Open Art. 14 SRP War-Room
+                Open SRP War-Room
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate("pricing")}
-                className="inline-flex items-center gap-1.5 px-3 py-3 text-sm font-semibold text-[#1D4ED8] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-2.5 text-sm font-semibold text-[#1D4ED8] hover:underline cursor-pointer whitespace-nowrap"
               >
                 Pricing ($0–$4,900)
               </button>

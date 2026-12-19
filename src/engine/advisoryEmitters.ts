@@ -16,13 +16,22 @@ const CSAF_JUSTIFICATION_MAP: Record<SrpIncident["vexJustification"], string> = 
   inline_mitigations_already_exist: "inline_mitigations_already_exist",
 };
 
+function resolveAdvisoryNamespace(incident: SrpIncident, profile?: Partial<ProductProfile>): string {
+  const orgMatches =
+    !profile?.manufacturerName ||
+    !incident.organizationName ||
+    profile.manufacturerName.trim().toLowerCase() === incident.organizationName.trim().toLowerCase();
+  if (orgMatches && profile?.csafBaseUrl) {
+    return profile.csafBaseUrl.replace(/\/+$/, "");
+  }
+  return `https://${(incident.organizationName || "vendor").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.example`;
+}
+
 export function buildCsaf20(incident: SrpIncident, profile?: Partial<ProductProfile>): Record<string, unknown> {
   const nowIso = new Date().toISOString();
   const cvss = computeCvss31(incident.cvss);
   const productId = "CSAFPID-0001";
-  const namespace =
-    profile?.csafBaseUrl?.replace(/\/+$/, "") ||
-    `https://${(incident.organizationName || "example").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.example`;
+  const namespace = resolveAdvisoryNamespace(incident, profile);
   const category = incident.vexStatus === "not_affected" ? "csaf_vex" : "csaf_security_advisory";
   const csafStatusKey = CSAF_STATUS_MAP[incident.vexStatus];
 
@@ -168,10 +177,7 @@ export function buildCsaf20(incident: SrpIncident, profile?: Partial<ProductProf
 
 export function buildOpenVex020(incident: SrpIncident, profile?: Partial<ProductProfile>): Record<string, unknown> {
   const nowIso = new Date().toISOString();
-  const orgSlug = (incident.organizationName || profile?.manufacturerName || "vendor")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-");
-  const baseUrl = profile?.csafBaseUrl?.replace(/\/+$/, "") || `https://${orgSlug}.example`;
+  const baseUrl = resolveAdvisoryNamespace(incident, profile);
   const productId =
     incident.affectedPurl ||
     incident.affectedCpe ||

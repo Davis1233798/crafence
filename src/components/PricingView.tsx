@@ -219,7 +219,9 @@ export function PricingView({ onOpenWorkbench, licenseStatus, onLicenseActivated
           )}
           <form onSubmit={(e) => void handleVerifyLicense(e)} className="mt-4 space-y-3">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">License Token (`CRAFENCE1.*`)</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                License Token (<code className="rounded bg-slate-100 px-1 font-mono text-[11px]">CRAFENCE1.*</code>)
+              </label>
               <textarea
                 rows={3}
                 value={tokenInput}
