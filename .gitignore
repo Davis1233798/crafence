@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-worker/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+crafence-report*.json
+crafence-sarif*.sarif

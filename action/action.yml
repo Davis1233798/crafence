@@ -1,0 +1,45 @@
+name: "CRAFence EU CRA Audit"
+description: "Run local-first EU Cyber Resilience Act (Regulation (EU) 2024/2847) Annex I code/config scanning and BSI TR-03183-2 SBOM auditing with SARIF output."
+branding:
+  icon: "shield"
+  color: "blue"
+inputs:
+  target:
+    description: "Directory to scan"
+    required: false
+    default: "."
+  sbom:
+    description: "Optional SBOM or lockfile path to validate against BSI TR-03183-2 v2.1.0"
+    required: false
+    default: ""
+  fail-on:
+    description: "Minimum finding severity that fails the job (critical, high, medium, none)"
+    required: false
+    default: "high"
+  sarif-output:
+    description: "Output path for SARIF v2.1.0 file"
+    required: false
+    default: "crafence.sarif"
+outputs:
+  score:
+    description: "Computed CRA Annex I readiness score (0-100)"
+    value: ${{ steps.run.outputs.score }}
+  findings:
+    description: "Total findings detected"
+    value: ${{ steps.run.outputs.findings }}
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - name: Run CRAFence audit
+      id: run
+      shell: bash
+      run: |
+        ARGS=("audit" "${{ inputs.target }}" "--format" "sarif" "--output" "${{ inputs.sarif-output }}" "--fail-on" "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.sbom }}" ]; then
+          ARGS+=("--sbom" "${{ inputs.sbom }}")
+        fi
+        node "${{ github.action_path }}/../cli/crafence.mjs" "${ARGS[@]}"

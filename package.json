@@ -1,0 +1,54 @@
+{
+  "name": "crafence",
+  "version": "1.0.0",
+  "description": "Local-first EU Cyber Resilience Act (Regulation (EU) 2024/2847) engineering workbench, BSI TR-03183-2 SBOM auditor, Article 14 ENISA SRP war-room, CSAF 2.0 / OpenVEX emitter, and zero-dep CLI.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "crafence": "./cli/crafence.mjs"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:web && npm run build:cli && npm run build:worker",
+    "build:web": "vite build",
+    "build:cli": "vite build --config vite.cli.config.ts",
+    "build:worker": "vite build --config vite.worker.config.ts",
+    "preview": "vite preview --host 127.0.0.1 --port 4174",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "audit:self": "node ./cli/crafence.mjs audit ./examples/sample-edge-gateway --format summary"
+  },
+  "keywords": [
+    "cyber-resilience-act",
+    "cra",
+    "eu-2024-2847",
+    "enisa",
+    "srp",
+    "sbom",
+    "cyclonedx",
+    "spdx",
+    "bsi-tr-03183",
+    "csaf",
+    "openvex",
+    "sarif",
+    "compliance",
+    "security"
+  ],
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.2",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.2"
+  }
+}

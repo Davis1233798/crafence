@@ -1,0 +1,59 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:7c3f09b2-61a4-4f42-b1a1-95c8c2a01024",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-10T09:15:00Z",
+    "tools": {
+      "components": [
+        { "type": "application", "author": "NordicEdge GmbH", "name": "edge-sbom-gen", "version": "2.4.1" }
+      ]
+    },
+    "authors": [{ "name": "NordicEdge GmbH Product Security", "email": "psirt@nordicedge.example" }],
+    "component": {
+      "type": "device",
+      "bom-ref": "pkg:generic/nordicedge/gw-420@3.4.2",
+      "name": "NordicEdge GW-420 Industrial Gateway",
+      "version": "3.4.2",
+      "supplier": { "name": "NordicEdge GmbH" }
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/rustls@0.23.20",
+      "name": "rustls",
+      "version": "0.23.20",
+      "supplier": { "name": "Rustls Project" },
+      "purl": "pkg:cargo/rustls@0.23.20",
+      "licenses": [{ "expression": "Apache-2.0 OR MIT" }],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:cargo/ring@0.17.8",
+      "name": "ring",
+      "version": "0.17.8",
+      "supplier": { "name": "Brian Smith" },
+      "purl": "pkg:cargo/ring@0.17.8",
+      "licenses": [{ "expression": "ISC" }],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "3c9909afec25354d551dae21590bb26e38d53f2173b8d3dc3eee4c047e7ab1c1eb8b85103e3be7ba613b31bb5c9c36214dc9f14a42fd7a2fdb84856bca5c44c2"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    { "ref": "pkg:generic/nordicedge/gw-420@3.4.2", "dependsOn": ["pkg:cargo/rustls@0.23.20"] },
+    { "ref": "pkg:cargo/rustls@0.23.20", "dependsOn": ["pkg:cargo/ring@0.17.8"] },
+    { "ref": "pkg:cargo/ring@0.17.8", "dependsOn": [] }
+  ]
+}
