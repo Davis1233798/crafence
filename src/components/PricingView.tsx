@@ -13,9 +13,6 @@ interface PricingViewProps {
 const API_BASE = "https://crafence-api.davis1233798.workers.dev";
 
 function apiUrl(path: string): string {
-  if (typeof window !== "undefined" && window.location.hostname.endsWith(".pages.dev")) {
-    return path;
-  }
   return `${API_BASE}${path}`;
 }
 
